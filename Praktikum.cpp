@@ -1,61 +1,117 @@
+
 /*
- * Nimetus: Harjutus 1
- * Kirjeldus: LED1 hämardamine vastavalt potele R1 ja nupule S1
- * Autor: Vahur Maask
- * Kuupäev: 28.11.2020
+ * Nimetus: Kuuliralli taimer
+ * Kirjeldus: Kuuliralli aja mõõtmine IR-anduritega,
+ *            rekordi salvestamine ja tulemuste kuvamine
+ * Autor: Sander Ruut
+ * Kuupäev: 28.11.2026
  * Versioon: v1.0
  */
-// Defineerime sisendid ja väljundid
-#define LED1 9
-#define S1 2
-#define R1 A0
-// Defineerime globaalsed muutujad
-byte LED1_on = 0; // LED1 olekumuutuja
-byte S1_on = 0;   // S1 eelmine olek
-void setup() {
-  // Andmeside jadaliidese käivitamine
-  Serial.begin(9600);
-  // Algseadistus
-  pinMode(LED1, OUTPUT);
-  pinMode(S1, INPUT);
-  digitalWrite(LED1, LOW); // Alguses LED1 kustus
-}
-void dimmer() {
-  // LED1 hämardamine
-  int pote = analogRead(R1);                    // Leiame R1 väärtuse
-  int LED_v22rtus = map(pote, 0, 1023, 0, 255); // Viime R1 väärtuse õigesse
-  vahemikku analogWrite(LED1, LED_v22rtus * LED1_on); // Tekitame vastava PWM
-  signaali
-}
-void lylitus() {
-  // Lülitame väljundit vastavalt sisendile
-  byte lyli = digitalRead(S1); // Nupu S1 sisend
-  if (LED1_on) {               // Kas LED1 põleb?
-    if (lyli && !S1_on) {      // Nuppu on vajutatud
-      delay(10);               // Viivitus 10 ms
-      if (digitalRead(S1)) {   // Kontrollime lülitust
-        LED1_on = 0;           // Lülitame LED1 välja
-        S1_on = 1;             // Eelmine tsükkel S1 oli vajutatud
 
-        // Programmi kontrollimine Serial Monitoriga
-        Serial.print("LED1 olek: ");
-        Serial.println(LED1_on);
-      }
-    }
-  } else {
-    if (lyli && !S1_on) {    // Nuppu on vajutatud
-      delay(10);             // Viivitus 10 ms
-      if (digitalRead(S1)) { // Kontrollime lülitust
-        LED1_on = 1;         // Lülitame LED1 sisse
-        S1_on = 1;           // Eelmine tsükkel S1 oli vajutatud
-      }
-    }
-  }
-  if (!lyli) { // Nuppu S1 ei vajutatud
-    S1_on = 0; // S1 olekumuutuja nullimine
-  }
+// =====================================
+// KOMPONENTIDE ÜHENDUSED
+// =====================================
+
+const int S1 = 2;   // Surunupp S1
+const int BR01 = 3; // Stardi IR-andur
+const int BR02 = 4; // Finiši IR-andur
+
+// =====================================
+// MUUTUJAD
+// =====================================
+
+unsigned long startTime = 0;
+unsigned long time = 0;
+unsigned long record = 0;
+
+bool recordExists = false;
+
+// IR-anduri signaalitasemed
+const int IR_SIGNAL = LOW;
+const int IR_NO_SIGNAL = HIGH;
+
+// =====================================
+// EKRAANIDE FUNKTSIOON
+// =====================================
+
+void kuvaEkraanidel(String tekst) {
+  // PH01, PH02 ja PH03 kuvamine
+  // Asendada vastavate ekraanide käskudega
+
+  Serial.print("PH01, PH02, PH03: ");
+  Serial.println(tekst);
 }
+
+// =====================================
+// SETUP
+// =====================================
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(S1, INPUT_PULLUP);
+  pinMode(BR01, INPUT);
+  pinMode(BR02, INPUT);
+
+  kuvaEkraanidel("Valmis uueks mänguks!");
+}
+
+// =====================================
+// TIMERI FUNKTSIOON
+// =====================================
+
+void timer() {
+
+  // Kontrolli, kas surunupp S1 on alla vajutatud
+  while (digitalRead(S1) == HIGH) {
+  }
+
+  // Oota, kuni stardi IR-andur ei saa signaali
+  while (digitalRead(BR01) == IR_SIGNAL) {
+  }
+
+  // Käivita aja mõõtmine
+  startTime = millis();
+
+  // Oota, kuni finiši IR-andur saab signaali
+  while (digitalRead(BR02) == IR_NO_SIGNAL) {
+  }
+
+  // Peata aja mõõtmine ja salvesta tulemus
+  time = millis() - startTime;
+
+  // Kontrolli, kas mõõdetud aeg on uus rekord
+  if (!recordExists || time < record) {
+
+    kuvaEkraanidel("Rekord!!");
+
+    // Oota 5 sekundit
+    delay(5000);
+
+    // Salvesta uus rekord
+    record = time;
+    recordExists = true;
+  }
+
+  // Kuva mõõdetud aeg sekundites
+  kuvaEkraanidel(String(time / 1000.0, 3) + " s");
+
+  // Oota 15 sekundit
+  delay(15000);
+
+  // Kuva valmisoleku teade
+  kuvaEkraanidel("Valmis uueks mänguks!");
+}
+
+// =====================================
+// LOOP
+// =====================================
+
 void loop() {
-  lylitus(); // Lülituse kontrollfunktsioon
-  dimmer();  // LED1 hämardusfunktsioon
+
+  timer();
+
+  // Oota nupu vabastamist enne uut mängu
+  while (digitalRead(S1) == LOW) {
+  }
 }
